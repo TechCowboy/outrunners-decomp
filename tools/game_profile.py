@@ -4,7 +4,7 @@ Description: what the shared decompiler core (tools/core) needs to know of OutRu
              its ROM set, and its settings
 Version:     0.1.0
 Created:     25-10-2026
-Modified:    06-11-2026
+Modified:    28-12-2026
 Author:      Sebastian Toyos
 
 The core (arcade-decomp: the decompiler, the V60 and Z80 frontends, the analysis, the checks) is the same
@@ -1042,6 +1042,9 @@ memory.SCRATCH_QUIET_INTERRUPTS = frozenset((14,))
 # memory.REGISTER_HALVES leaves where a split register is handed on whole and what no split took
 # (noise_report.PARTIAL_WRITE_HALVES)
 PARTIAL_WRITE_HALVES = True
+# the comments of the headers' data (the describe lines of symbols.txt and sound_symbols.txt), and the noise report's
+# count of the data without one (decompiler/data_comments.py)
+DATA_COMMENTS = True
 # step 7, views (fifth round, group 1): the arrays of an object's links kept in its host part: the palette fades a
 # background keeps (background_palette_fades' lists: 10 at most, count of them) and a sunset (8, and a ninth over
 # fade_list once sunset_fade_wait has them: Hawaii's), and the car select's flag by car (8, no count)

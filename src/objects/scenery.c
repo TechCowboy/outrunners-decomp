@@ -3,7 +3,7 @@
  *    Description: the road's objects: the streams that start them along the course, the scenery, the signs, the start gate and flagmen, the goal parades, the fork's branch
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    21-12-2026
+ *    Modified:    28-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1543,12 +1543,12 @@ void goal_parade_rightward_update(void)
 	}
 }
 
-/* Animated scenery at a goal that makes a sound every second: the pandas at Beijing (stage 24, sound
-   47), the cheering group with banners in Japan (23, sound 4A), at the Matterhorn (27, sound 46). By
-   state: 0 reads its record as road_row_start does (animation, palette, flags, size_table, scale_shift,
-   side, x_offset, y_offset, spacing, count), with a sound where a hit box would be; 1 and 2: every 60
-   frames (sound_countdown) the sound, animation_advance and road_row_draw. (State 3, the same without
-   the sound, is never reached.) */
+/* Animated scenery at a goal that makes a sound every two seconds: the pandas at Beijing (stage 24,
+   sound 47), the cheering group with banners in Japan (23, sound 4A), at the Matterhorn (27, sound 46).
+   By state: 0 reads its record as road_row_start does (animation, palette, flags, size_table,
+   scale_shift, side, x_offset, y_offset, spacing, count), with a sound where a hit box would be; 1 and
+   2: every 60 frames (sound_countdown) the sound, animation_advance and road_row_draw. (State 3, the
+   same without the sound, is never reached.) */
 void sounding_scenery_update(void)
 {
 	uint8_t sound = 0;

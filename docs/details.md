@@ -163,4 +163,17 @@ compares every frame's state with them, and the picture and the sound with the r
 
 To write the C again from the ROM and the symbols: `python tools/decompile.py` writes `src/`, and
 `python tools/decompile_sound.py` writes `src/sound/` from `sound_symbols.txt`. The result is the C in the repository,
-byte for byte.
+byte for byte, but for the date in each file's header.
+
+The comments come from the symbols too: a `comment` line is what the C says above a function, and a `describe` line what
+the headers say beside a structure, a member, a variable or a table, named as the C names it:
+
+```
+describe struct.lamp TEXT
+describe lamp.period TEXT
+describe object.aurora.countdown TEXT
+describe course_records TEXT
+```
+
+`describe lamp.pad_ TEXT` explains all of a structure's bytes without a name at once. A name no header declares stops
+the decompiler, and `noise_report.py` counts what has no comment (`uncommented_data`).

@@ -3,7 +3,7 @@
  *    Description: prototypes of the game's functions and the addresses of the code it keeps in memory slots
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    21-12-2026
+ *    Modified:    28-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -16,11 +16,17 @@
 #include "ram.h"
 
 /* registers the whole program shares */
-extern uint32_t road_projection;
+
+extern uint32_t road_projection;  /* what player_car_project_road last returned (the view matrix's yz term);
+                                     road_surface_update lends it as the stripe word, whose low half is cleared first */
+/* the thing the code is working on: the object run_objects is running (current_object), or in the test menu the
+   settings, one setting or the bookkeeping */
 extern union current_views { struct object *object; struct eeprom_contents *settings; uint8_t *setting; uint16_t *bookkeeping; } current;
 #define current_object (current.object)
-extern struct car *player_car;
-extern struct screen *screen;
+extern struct car *player_car;  /* the car record of the screen whose task is running, set by main.c and read all
+                                   over the game */
+extern struct screen *screen;   /* the data of the screen the running code works for, screen 1 or screen 2; set by
+                                   each screen's task and the interrupts */
 
 /* the number of each function the game's state holds in a slot: an index into game_functions[] */
 enum game_function
@@ -286,22 +292,39 @@ enum game_function
 };
 
 /* the program's tables of code: the numbers (enum game_function) of the functions they hold */
-extern const uint32_t race_car_driver_handlers[8];
-extern const uint32_t race_car_passenger_handlers[8];
-extern const uint32_t race_car_ending_handlers[8];
-extern const uint32_t test_mode_page_jumps[13];
-extern const uint32_t vector_table[320];
+
+extern const uint32_t race_car_driver_handlers[8];     /* handler of the driver occupant object for each car model,
+                                                          all race_car_occupant_update */
+extern const uint32_t race_car_passenger_handlers[8];  /* handler of the passenger occupant object for each car
+                                                          model, all race_car_occupant_update */
+extern const uint32_t race_car_ending_handlers[8];     /* handler the screen's own car takes once its race is over,
+                                                          by car model, all race_car_start_ending */
+extern const uint32_t test_mode_page_jumps[13];        /* the routine of each menu item, indexed by test_mode_cursor;
+                                                          test_mode_menu_run stores it in test_mode_routine */
+extern const uint32_t vector_table[320];               /* the program's table of interrupt and exception handlers,
+                                                          which boot puts in use */
 
 /* the program's lists of code: a count, then the numbers (enum game_function) of the functions */
-extern const uint32_t isdn_connection_objects[2];
-extern const uint32_t car_presentation_objects[4];
-extern const uint32_t ranking_objects[3];
-extern const uint32_t name_entry_objects[5];
-extern const uint32_t player_car_objects[2];
-extern const uint32_t race_objects[20];
-extern const uint32_t demo_race_objects[10];
-extern const uint32_t route_map_objects[2];
-extern const uint32_t entry_invitation_objects[4];
+
+extern const uint32_t isdn_connection_objects[2];   /* object list of the ISDN connection screen: a count of 1, then
+                                                       isdn_status_update */
+extern const uint32_t car_presentation_objects[4];  /* objects started for the car presentation: a count, then
+                                                       credits line, coin prompt and car presentation */
+extern const uint32_t ranking_objects[3];           /* objects started for the ranking: a count, then the credits
+                                                       line and the coin prompt */
+extern const uint32_t name_entry_objects[5];        /* list start_object_list starts for the name entry: the count,
+                                                       then the passing traffic, the car, the drivers and the
+                                                       course's name */
+extern const uint32_t player_car_objects[2];        /* objects started first at a race's start: a count, then the
+                                                       screen's own car */
+extern const uint32_t race_objects[20];             /* objects started once a race's car is published: a count, then
+                                                       the race's handlers */
+extern const uint32_t demo_race_objects[10];        /* objects started for the demo race instead of race_objects: a
+                                                       count, then its handlers, captions included */
+extern const uint32_t route_map_objects[2];         /* objects started for the route map after a race: a count, then
+                                                       route_map_update */
+extern const uint32_t entry_invitation_objects[4];  /* object list of the invitation to join: a count of 3, then the
+                                                       entry countdown, credit display and coin prompt */
 void call_second_task(void);
 void call_draw_object(void);
 

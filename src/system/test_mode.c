@@ -3,7 +3,7 @@
  *    Description: the test mode: its menu and pages (volume, input, output, sound, CRT, game, coins, network, bookkeeping, backup clear) and their drawing
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    21-12-2026
+ *    Modified:    28-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -1535,7 +1535,12 @@ void test_mode_coin_assignments_draw(void)
 	}
 }
 
-/* COIN/CREDIT SETTING: the next of the 26 settings (coin_setting, after FREE PLAY back to */
+/* COIN/CREDIT SETTING: the next of the 26 settings (coin_setting, after FREE PLAY back to the first):
+   its record (coin_setting_records) gives coins_per_credit, bonus_adder, first_chute_multiplier and
+   second_chute_multiplier, and free_play 0; FREE PLAY (the 26th) sets coins_per_credit,
+   first_chute_multiplier and second_chute_multiplier to 1 and bonus_adder and free_play to 255. Settings
+   whose first three bytes are the ones in place are skipped (they differ only in
+   second_chute_multiplier), so only 15 of them come up: 1, 6, 8-12, 15, 17-19, 21, 22, 24, 26. Redraws. */
 void test_mode_coin_assignments_next_setting(void)
 {
 	uint32_t setting_number = 0;

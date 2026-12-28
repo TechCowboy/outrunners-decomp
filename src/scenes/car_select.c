@@ -3,7 +3,7 @@
  *    Description: the car select: the attendant and the turntable, the cars, the transmission, the flags of the other cabinets' choices, the countdown and the entry traffic
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    21-12-2026
+ *    Modified:    28-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -2150,7 +2150,7 @@ void entry_countdown_start(void)
 }
 
 /* Shows the entry time left (RACE_COPY_1's entry_frames, frames): the seconds as the big number (its
-   frame), the frames into the second to the ring of cars, and on the LCD a shrinking bar
+   frame), the frames left of the second to the ring of cars, and on the LCD a shrinking bar
    (entry_countdown_lcd_texts) with the seconds; when it is over clears the screen's
    entry_countdown_shown, fade_out_music, and goes on to entry_countdown_done. */
 void entry_countdown_count(void)
@@ -2237,9 +2237,8 @@ void entry_car_ring_start(void)
 	entry_car_ring_draw();
 }
 
-/* Draws a ring of as many copies of a car around the countdown as frames have gone in the second
-   (copies, set by entry_countdown_count, at most 16); with a new second, the next of the eight cars
-   (car). */
+/* Draws a ring of as many copies of a car around the countdown as frames are left in the second (copies,
+   set by entry_countdown_count, at most 16); when none is left, the next of the eight cars (car). */
 void entry_car_ring_draw(void)
 {
 	uint32_t carry = 0;

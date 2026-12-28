@@ -3,7 +3,7 @@
  *    Description: the cabinets' LCD: its driver and the race's information on it
  *    Version:     0.1.0
  *    Created:     12-10-2026
- *    Modified:    21-12-2026
+ *    Modified:    28-12-2026
  *    Author:      Sebastian Toyos
  *
  *    OutRunners (arcade, Sega System Multi 32): the game's V70 program decompiled into C by
@@ -885,7 +885,9 @@ void lcd_race_info_write_number(uint32_t speed, struct screen *lcd_screen)
 	lcd_screen->lcd_text[9] = speed + digit_zero;
 }
 
-/* The car has reached the goal: shows */
+/* The car has reached the goal: shows FINISH between hash signs on the LCD, waits while a text scrolls
+   across it (screen lcd_scroll), shows the average speed for 150 frames (frames), then the race time,
+   and ends. */
 void lcd_race_info_finish(void)
 {
 	uint16_t frames = 0;

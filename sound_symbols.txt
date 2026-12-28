@@ -326,6 +326,7 @@ comment sound_pass One pass of the main loop: stop_flagged_voices, one message o
 # ======== data ========
 
 3B5D  table  engine_sweep_revs[617]   engine_sweep_rev_values
+describe engine_sweep_revs revs values that engine_sweep_tick plays on screen 1's engine, walked up and then down; a 0 turns the walk round
 479F  data  playlist_stop_music
 47A3  data  playlist_silence_screen
 595D  data  stop_music_sequence
@@ -748,22 +749,36 @@ C009  io  PCM_SET_UP_MARK       u8
 0234  table  fm_global_init      register_value_pair
 024A  table  fm_operator_init    register_value_pair
 02E4  table  layer_voices layer_voice_numbers
+describe layer_voices for each of the program's 30 voices, the sound layer's voice it plays on (128 and up the synthesizer's); read by init_voice_channels and by sound_layer_silence
 1534  table  fm_patch_registers  fm_register_numbers
 1549  table  fm_level_registers  fm_register_numbers
 1565  table  synth_pitch_tables[12]    synth_pitch_runs
+describe synth_pitch_tables one table per semitone (0-11), indexed by the signed pitch bend: the synthesizer's frequency value before the octave; read by start_synth_note and retune_synth_voice
 1847  table  part_templates[15]     sound_set_links
+describe part_templates the sound sets: 8 music parts, a sample set byte and the 5 parts of channels 10-14; set 0 at init (init_parts), others chosen by a controller in play_midi_message
 1BC2  table  instruments[128]       instrument_links
+describe instruments the instruments (flags and key splits) indexed by a part's program; read at note on, note off and the synthesizer's volume changes
 1F62  table  note_codes          u8
+describe note_codes a note number (0-255, transposed) gives its note code: semitone 0-11 in the low 4 bits, octave in the high 4; read by play_midi_message
 2016  table  velocity_levels     note_levels
+describe velocity_levels indexed by a note on's velocity: the note's level, the larger the louder; read by play_midi_message
 20AE  table  sample_pitch_tables[12]  sample_pitch_runs
+describe sample_pitch_tables one table per semitone (0-11), indexed by pitch bend plus tune: the sampled pitch before the note's octave; read by take_voice and retune_voice
 2546  table  bend_range_tables[12]   bend_range_links
+describe bend_range_tables a table per bend range (part's bend_range), indexed by how far the wheel is from centre (0-255): the size of the bend in pitch table entries; read by play_midi_message
 2A5E  table  synth_patches[32]      synth_patch_links
 2DA5  table  drum_kits[16]          drum_kit_links
+describe drum_kits the drum kits, indexed by a part's program less 240; each an array of drum_note by MIDI note
 37F3  table  engine_levels       u8
+describe engine_levels by engine revs (0-255): the engine's attenuation, from which the screen's engine_loudness is taken; read by set_engine_pitch
 38F3  table  engine_pitches      engine_pitch_values
+describe engine_pitches by engine revs (0-255): the pitch of the engine's sample, to which set_engine_pitch adds a random amount when its octave is negative
 3DC6  table  tyre_noises         tyre_noise
+describe tyre_noises the tyre noises, indexed by the requested number less 1; read by update_tyre_noise
 439B  table  songs[160]          song_links
+describe songs for each song number, its record saying where its sequence is; read by start_song
 44DB  table  sound_commands[256] sound_command_links
+describe sound_commands for each sound command the game sends, its header: a flags byte (effect, sequence or playlist, priority) and what it plays; read by start_sound
 
 # ======== variables in the shared RAM ========
 
@@ -771,24 +786,42 @@ E000  var  shared_ram_start              u8
 E002  var  screen_1_midi_read            u8
 E008  var  screen_1_midi_status          u8
 E00D  var  sample_or_patch               u8
+describe sound.sample_or_patch sample number, or synthesizer patch, of the note being started
 E010  var  drum_timeout_wait             u8
+describe sound.drum_timeout_wait timer ticks (3472 a second) left of the 140 before the next pass over the voices' drum_timeout
 E011  var  drum_timeout_spare            u8   # the byte after drum_timeout_wait, which sound_init's "ld ($E010),hl" (01D4, HL 008C) clears with it; nothing reads it
+describe sound.drum_timeout_spare cleared by sound_init; nothing reads it
 E012  var  note_code                     u8
+describe sound.note_code note code of the message's note: given to the voice started, matched against voices on a note off
 E013  var  note_level                    u8
+describe sound.note_level level of the note being started; for the synthesizer, then the attenuation (0-127) passed to the sound layer
 E014  var  pitch_bend                    s16
+describe sound.pitch_bend the last pitch bend, signed, in pitch table entries; read by retune_voice and retune_synth_voice
 E017  var  drum_timeout_pass             u8
+describe sound.drum_timeout_pass bit 0 set while drum_timeout_tick is going through the voices
 E018  var  drum_timeout_cursor           u16  voice+4    # the voice drum_timeout_tick visits next, by its drum_timeout (a link the C keeps: SOUND_HOST_LINKS)
+describe sound.drum_timeout_cursor voice the drum time-out pass counts down on its next tick
 E01A  var  drum_timeout_voices_left      u8
+describe sound.drum_timeout_voices_left counts down from 25 during a drum time-out pass: one sampled voice a tick, then a tick that ends it
 E01B  var  voice_modulation              u8
+describe sound.voice_modulation vibrato depth (bits 0-2) for the voices being set; for a synthesizer note on also the screen's side bits (64 or 128)
 E01C  var  screen_1_music_volume         u8
 E01D  var  drum_pitch                    u8
+describe sound.drum_pitch high byte of the pitch of the drum note being started
 E01E  var  synth_voice                    u8
+describe sound.synth_voice synthesizer voice number given to the sound layer's synth calls
 E01F  var  sampled_voices_used               u8
+describe sound.sampled_voices_used sampled voices in the age count; the next one taken gets it as its allocation_order
 E028  var  next_voice                    u16 voice
+describe sound.next_voice where take_voice starts looking for a free sampled voice: the one after the last free one taken
 E02A  var  sets_by_screen                     u8
+describe sound.sets_by_screen set of samples of each screen's numbers: screen 1 in bits 0-2, screen 2 in bits 3-5; changed with a sound set
 E02B  var  split_tune                    u8
+describe sound.split_tune tune of the key split of the note being started
 E02C  var  split_octave                  u8
+describe sound.split_octave octave of the key split of the note being started
 E02D  var  note_number                   u8
+describe sound.note_number transposed note number of the note on, compared with each key split's top
 E040  var  screen_1_pitch_bends[16]      u16
 E060  var  screen_1_channel_controls[16] u8
 E082  var  screen_2_midi_read            u8
@@ -815,9 +848,13 @@ E740  var  screen_1_tick_countdown  u8
 E758  var  screen_1_midi_write           u8
 E759  var  screen_1_midi_count           u8
 E780  var  engine_sweep_on               u8
+describe sound.engine_sweep_on non-zero runs the engine sweep test on screen 1's engine; nothing sets it
 E781  var  engine_sweep_wait             u8
+describe sound.engine_sweep_wait ticks left until the sweep's next revs, reloaded with 64
 E784  var  engine_sweep_position         u16  engine_sweep_rev_values    # its place in engine_sweep_revs (3B5D-3DC5): a link the C keeps (SOUND_HOST_LINKS)
+describe sound.engine_sweep_position where the sweep is in engine_sweep_revs
 E786  var  engine_sweep_down             u8
+describe sound.engine_sweep_down direction of the sweep: 0 up the table, 255 down
 E800  var  screen_2_command              u8
 E810  var  screen_2_engine_revs          u8
 E811  var  screen_2_engine_state         u8
@@ -837,50 +874,86 @@ FFFF  var  sound_hold                u8
 # ======== structures in the shared RAM ========
 
 struct  midi_part        A
+describe struct.midi_part one instrument part of a screen's MIDI, 13 a screen: 8 of music, then those of channels 10-14 (effects and fades); loaded from a sound set and played by play_midi_message
+describe midi_part.pad_ bytes of the part that nothing in the C reads or writes by name, copied with it from the sound set
 array   midi_part        E300  26
 struct  voice            9
+describe struct.voice one note of the sound: voices 0-23 sampled, 24-29 the synthesizer's; taken for a note on, freed by a note off, a stop or the sustain pedal's release
 array   voice            E410  30
 struct  sequence_player  100
+describe struct.sequence_player plays one sequence of the data into a screen's MIDI queue: per screen 8 of them, the music's first, then 7 for effects; stepped by sequence_tick 868 times a second each
 array   sequence_player  E900  16
 struct  screen_page      100
 array   screen_page      E700  2
 struct  tyre_noise       4  rom
+describe struct.tyre_noise one tyre noise of the tyre_noises table; update_tyre_noise takes it when the game asks by number
 struct  instrument       1  rom    # an instrument (instruments' links lead to it): its flags (bit 1 a synthesizer one), then its key splits
+describe struct.instrument an instrument of the instruments table, chosen by a part's program: flags, then its key splits
 struct  key_split        4  rom    # an instrument's key split, walked while the note is above its top; a synthesizer one's first gives the patch (sample's byte), apply_synth_*_volume read its top as the patch
+describe struct.key_split one range of an instrument's notes and how it sounds; play_midi_message takes the first whose top reaches the note
 struct  drum_note        3  rom    # a drum kit's note, by MIDI note from 0 (drum_kits' links lead to the kit's first): pitch, velocity then timeout, sample (FF no sound)
+describe struct.drum_note one note of a drum kit (drum_kits), indexed by MIDI note number before any transpose
 
 field  midi_part  00  flags             u8
+describe midi_part.flags bit 7 the part takes messages, bit 0 its volume ignores the screen's music_volume
 field  midi_part  01  midi_channel      u8
+describe midi_part.midi_channel the channel (0-15) whose messages the part plays
 field  midi_part  02  volume            u8
+describe midi_part.volume the part's own volume, 0-255 (255 full), set by the volume controller
 field  midi_part  03  program           u8
+describe midi_part.program below 240 an index of instruments, from 240 on drum kit 0-15 (drum_kits); changed by a program change
 field  midi_part  04  transpose         u8
+describe midi_part.transpose added to each note number the part plays, wrapping within 0-255
 field  midi_part  06  lfo_frequency     u8
+describe midi_part.lfo_frequency vibrato speed of the part's sampled notes (bits 3-5), joined with the modulation depth by set_voice_modulation
 field  midi_part  08  effective_volume  u8
+describe midi_part.effective_volume volume scaled by the screen's music_volume unless flags bit 0 is set; applied to the part's notes, 0 silent
 field  midi_part  09  bend_range        u8
+describe midi_part.bend_range which of the bend_range_tables a pitch bend goes through
 field  voice  00  flags                 u8
+describe voice.flags 0 free; bit 6 in use, bit 4 a drum note, bit 3 the screen, bit 1 held by the sustain pedal, bit 0 to be stopped by stop_flagged_voices
 field  voice  01  layer_voice          u8
+describe voice.layer_voice the sound layer's voice it plays on, from layer_voices; bit 7 set means the synthesizer (number in bits 0-2)
 field  voice  02  note                  u8
+describe voice.note note code of the note playing, matched by note off and used to retune it
 field  voice  03  midi_channel          u8
+describe voice.midi_channel channel (0-15) of the note, matched by the channel's messages; 0 once freed
 field  voice  04  drum_timeout          u8
+describe voice.drum_timeout passes of drum_timeout_tick (about 21 a second) left before a drum note is stopped; set only for drum notes
 field  voice  05  level                 u8
+describe voice.level the note's level from its velocity, scaled by the part's effective_volume when the volume changes
 field  voice  06  allocation_order      u8
+describe voice.allocation_order age of a sampled voice, 0 the oldest, taken over when none is free; drum notes off channel 15 start at 255, left out of the count
 field  voice  07  tune                  u8
+describe voice.tune the key split's tune, added with the pitch bend when the note is retuned
 field  voice  08  octave_shift          u8
+describe voice.octave_shift the key split's octave, added to the high byte of the pitch when retune_voice recomputes it (16 is one octave)
 field  sequence_player  00  flags              u8
+describe sequence_player.flags bit 7 playing, bit 6 read the next event at once, bit 5 has a playlist, bit 4 playlist entries are sound commands (never set), bits 0-3 priority
 # sequence_player 02: the position in its sequence (A000-BFFF, the bank's window), a byte at a time through HL; the C
 # keeps it as a pointer into the data in the player's host record (game_profile.SOUND_HOST_FIELD_LINKS), as the playlist
 field  sequence_player  02  position           u16  sound_data_bytes
+describe sequence_player.position next byte of the sequence to read, in the program's data
 field  sequence_player  06  delta_time_high    u8
+describe sequence_player.delta_time_high high byte of the player's steps left until its next event
 field  sequence_player  07  delta_time_low     u8
+describe sequence_player.delta_time_low low byte of the player's steps left until its next event; 1 on a start, to read at once
 field  sequence_player  0A  meta_51_value      u8
+describe sequence_player.meta_51_value value of the last meta event of type 81 (tempo in MIDI), a negative one as sign and magnitude; nothing reads it
 field  sequence_player  14  running_status     u8
+describe sequence_player.running_status last status byte of the sequence, used again for an event that starts with a data byte
 field  sequence_player  15  fade_volume        u8
+describe sequence_player.fade_volume music volume last sent by the sequence (0-127); fade_music_volume lowers it by one a step of the fade
 field  sequence_player  18  fade_speed         u8
+describe sequence_player.fade_speed calls to skip between fade steps, 0 no fade; the game's music_fade sets it on a music player (sound_run)
 field  sequence_player  19  fade_wait          u8
+describe sequence_player.fade_wait calls left until the next fade step
 field  sequence_player  1A  fade_channel_volume  u8
+describe sequence_player.fade_channel_volume channel volume that fade_player_volume lowers and sends on channel 10; nothing else sets it
 field  sequence_player  1B  data_page          u8
 # sequence_player 20: the playlist's next entry, a byte at a time through HL
 field  sequence_player  20  playlist           u16  sound_data_bytes
+describe sequence_player.playlist next entry of the playlist, taken when the sequence ends (flags bit 5)
 field  screen_page  00  command            u8
 field  screen_page  09  playlist_choice_1  u8
 field  screen_page  0A  playlist_choice_2  u8
@@ -898,23 +971,38 @@ field  screen_page  40  tick_countdown     u8
 field  screen_page  58  midi_write         u8
 field  screen_page  59  midi_count         u8
 field  instrument  00  flags            u8
+describe instrument.flags bit 1 a synthesizer instrument, else a sampled one
 field  instrument  01  splits           key_split[]
+describe instrument.splits the instrument's key splits, in rising order of top
 field  key_split  00  top               u8
+describe key_split.top highest transposed note number of the range; on a synthesizer instrument's first one, the volume changes pass it as the patch
 field  key_split  01  sample            u8
+describe key_split.sample sample number played for the range; on a synthesizer instrument's first split, the patch number
 field  key_split  02  tune              u8
+describe key_split.tune fine tuning of the range's sample, in entries of its pitch table
 field  key_split  03  octave            u8
+describe key_split.octave added to the high byte of the sample's pitch (16 is one octave)
 field  drum_note  00  pitch               u8
+describe drum_note.pitch high byte of the sample's pitch: octave in the high 4 bits, upper part of the step below
 field  drum_note  01  timeout             u8
+describe drum_note.timeout passes of drum_timeout_tick (about 21 a second) before the drum note is stopped
 field  drum_note  02  sample              u8
+describe drum_note.sample sample number of the drum, 255 the note makes no sound
 field  tyre_noise  00  sample              u8
+describe tyre_noise.sample sample the screen's tyre voice plays; a request for the one already sounding only renews its time
 field  tyre_noise  01  pitch               u8
+describe tyre_noise.pitch the sample's pitch: octave in the high 4 bits, upper part of the step in the low 4
 field  tyre_noise  02  level               u8
+describe tyre_noise.level attenuation in bits 7-1 (0 the loudest); bit 0 set applies it at once, else the voice glides to it
 field  tyre_noise  03  duration            u8
+describe tyre_noise.duration main loop passes (2623 a second) the noise lasts after its last request
 # step 6 (q6): the screens' MIDI queues, a page each (E100 screen 1's, E200 screen 2's): the sequence players write
 # a screen's at its page's midi_write, its MIDI handler reads it at screen_N_midi_read; the index wraps within the page
 struct  midi_queue       100
+describe struct.midi_queue a screen's ring of MIDI bytes: the sequence players write at the screen's midi_write, handle_midi_message reads at midi_read
 array   midi_queue       E100  2
 field  midi_queue  00  bytes  u8[100]
+describe midi_queue.bytes the ring's 256 bytes; the one-byte read and write indices wrap around it
 
 # ======== parameters ========
 
@@ -1573,3 +1661,19 @@ local  set_voice_modulation_screen_2 183B,183E,1840  a  sides_and_depth
 local  set_voice_modulation_screen_1 1444  b  handed_back
 local  set_voice_modulation_screen_2 1842  b  handed_back
 event_timed 0134-013D    # the wait while the V70 holds the program: without time, no tick and no pass runs then
+
+# ======== the data's descriptions with no line of their own above ========
+# (what the decompile declares by itself: the state's structures, the host parts, the unions' other names)
+describe struct.midi_screen a screen's MIDI reading state and what its 16 channels hold: read position, running status, music volume, bends and controls
+describe midi_screen.midi_read index in the screen's midi_queue of the last byte read
+describe midi_screen.midi_status last status byte read: the event in the high 4 bits, the channel in the low 4
+describe midi_screen.music_volume music volume, 0-255, of the screen's parts without flags bit 0; 255 at start, set by the music volume controller
+describe midi_screen.pitch_bends each channel's pitch bend, signed, in pitch table entries; added when a note starts
+describe midi_screen.channel_controls each channel's controls: bit 7 sustain pedal down, bits 0-6 the modulation (vibrato depth)
+describe struct.sound the whole state of the sound program, cleared by sound_reset; sound_tick and sound_pass run on it
+describe sound.midi_screens MIDI reading state of each screen, screen 1 first
+describe sound.midi_queues MIDI bytes waiting for each screen, screen 1 first
+describe sound.midi_parts the parts, 13 a screen: screen 1's from 0, screen 2's from 13
+describe sound.voices the notes' voices: 0-23 sampled, 24-29 the synthesizer's
+describe sound.sequence_players the players: 0-7 screen 1, 8-15 screen 2; in each, the first plays music, the other seven effects
+describe sound the sound program's state, which all its functions read and write through this pointer

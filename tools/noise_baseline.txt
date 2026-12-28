@@ -29,6 +29,7 @@ table_addresses 520
 page_links 102
 ram_blocks 93
 pointer_conversions 1061
+uncommented_data 0
 functions 768
 lines 40518
 casts 3097
